@@ -19,6 +19,9 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: npm install
       - run: mkdir -p www && cp index.html www/index.html
       - name: Choose test or real ads
@@ -27,6 +30,11 @@ jobs:
             sed -i 's/const ADS={test:false/const ADS={test:true/' www/index.html
           fi
       - run: npx cap add android
+      - name: Make app icons and splash screen
+        run: |
+          pip install pillow
+          python tools/make_icons.py
+          npx --yes @capacitor/assets@3 generate --android
       - name: Add AdMob app ID and ad permission
         run: |
           ID="ca-app-pub-2701121470969867~7752984934"
@@ -58,3 +66,7 @@ jobs:
         with:
           name: studyconnect-release-apk
           path: app-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studyconnect-store-graphics
+          path: assets/play
