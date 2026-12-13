@@ -223,7 +223,7 @@ try{await deleteDoc(doc(fs,"userPrefs",u))}catch(e){}
 await deleteDoc(doc(fs,"usernames",db.me.user));await deleteDoc(doc(fs,"users",u))}
 async function delAccount(){const pw=$("dp").value;if(!pw)return toast("Enter your password");if(A.da)return;A.da=1;const cu=auth.currentUser;try{await reauthenticateWithCredential(cu,EmailAuthProvider.credential(cu.email,pw))}catch(e){A.da=0;return toast("Wrong password")}toast("Deleting your account…");try{await purge();await deleteUser(cu);closeAll();toast("Account deleted")}catch(e){toast("Couldn’t finish deleting. Try again.")}A.da=0}
 // ===== Ads (Google AdMob, banner only). Set test:false and your real banner ID before going live. =====
-const ADS={test:false,banner:"ca-app-pub-2701121470969867/4830298965",testBanner:"ca-app-pub-3940256099942544/6300978111"};
+const ADS={test:false,banner:"ca-app-pub-2701121470969867/2905867809",testBanner:"ca-app-pub-3940256099942544/6300978111"};
 let adsOn=false,adState="none";
 const AM=()=>{try{return window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()?(AM.p=AM.p||Capacitor.registerPlugin("AdMob")):null}catch(e){return null}};
 async function adsInit(){const A=AM();if(!A||adsOn)return;try{const c=await A.requestConsentInfo();if(c&&c.isConsentFormAvailable&&c.status==="REQUIRED")await A.showConsentForm();await A.initialize({initializeForTesting:ADS.test,tagForUnderAgeOfConsent:true});adsOn=true;document.body.classList.add("ads");adSync()}catch(e){}}
