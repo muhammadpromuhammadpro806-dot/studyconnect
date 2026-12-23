@@ -84,7 +84,7 @@ jobs:
           RULES
       - run: npx cap sync android
       - name: Set version number
-        run: sed -i -E "s/versionCode[ =]+[0-9]+/versionCode ${{ github.run_number }}/" android/app/build.gradle
+        run: sed -i -E "s/versionCode[ =]+[0-9]+/versionCode $(( ${{ github.run_number }} + 100 ))/" android/app/build.gradle
       - name: Build bundle and APK
         working-directory: android
         run: ./gradlew bundleRelease assembleRelease
