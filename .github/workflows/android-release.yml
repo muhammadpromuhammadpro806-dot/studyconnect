@@ -69,6 +69,8 @@ jobs:
           }
           -keep class com.getcapacitor.community.admob.** { *; }
           -keep class com.google.android.gms.ads.** { *; }
+          -dontwarn com.google.firebase.**
+          -dontwarn com.google.firebase.ktx.**
           -keep class com.google.android.ump.** { *; }
           -keep class com.capacitorjs.plugins.pushnotifications.** { *; }
           -keep class com.google.firebase.** { *; }
