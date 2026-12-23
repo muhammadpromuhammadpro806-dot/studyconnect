@@ -23,6 +23,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm install
+      - name: Add push notifications plugin
+        run: |
+          V=$(node -p "require('@capacitor/core/package.json').version.split('.')[0]")
+          npm install "@capacitor/push-notifications@^$V.0.0"
       - run: mkdir -p www && cp index.html www/index.html
       - name: Choose test or real ads
         run: |
@@ -41,6 +45,41 @@ jobs:
           M=android/app/src/main/AndroidManifest.xml
           sed -i "s#</application>#<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$ID\"/></application>#" $M
           sed -i 's#</manifest>#<uses-permission android:name="com.google.android.gms.permission.AD_ID"/></manifest>#' $M
+      - name: Add Firebase notifications config
+        env:
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          test -n "$GSJ" || { echo "Secret GOOGLE_SERVICES_JSON is empty"; exit 1; }
+          printf "%s" "$GSJ" > android/app/google-services.json
+          node -e "JSON.parse(require('fs').readFileSync('android/app/google-services.json','utf8'))" || { echo "google-services.json is not valid JSON"; exit 1; }
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/></manifest>#' $M
+      - name: Turn on code shrinking and obfuscation (R8)
+        run: |
+          G=android/app/build.gradle
+          sed -i 's/minifyEnabled false/minifyEnabled true\n            shrinkResources true/' $G
+          grep -q "minifyEnabled true" $G || { echo "R8 patch failed: minifyEnabled line not found"; exit 1; }
+          cat >> android/app/proguard-rules.pro <<'RULES'
+          -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+          -keep class com.getcapacitor.** { *; }
+          -keep @com.getcapacitor.annotation.CapacitorPlugin public class * {
+              @com.getcapacitor.annotation.PermissionCallback <methods>;
+              @com.getcapacitor.annotation.ActivityCallback <methods>;
+              @com.getcapacitor.PluginMethod public <methods>;
+          }
+          -keep class com.getcapacitor.community.admob.** { *; }
+          -keep class com.google.android.gms.ads.** { *; }
+          -keep class com.google.android.ump.** { *; }
+          -keep class com.capacitorjs.plugins.pushnotifications.** { *; }
+          -keep class com.google.firebase.** { *; }
+          -keep class org.apache.cordova.** { *; }
+          -keep class com.muhammadshafiq.studyconnect.** { *; }
+          -keepclassmembers class * {
+              @android.webkit.JavascriptInterface <methods>;
+          }
+          -dontwarn com.getcapacitor.**
+          -dontwarn com.google.android.gms.**
+          RULES
       - run: npx cap sync android
       - name: Set version number
         run: sed -i -E "s/versionCode[ =]+[0-9]+/versionCode ${{ github.run_number }}/" android/app/build.gradle
@@ -70,3 +109,8 @@ jobs:
         with:
           name: studyconnect-store-graphics
           path: assets/play
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studyconnect-mapping
+          path: android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: warn
